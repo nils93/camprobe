@@ -1,0 +1,13 @@
+[avfoundation @ 0x60000284c000] Selected framerate (60.000000) is not supported by the device.
+[avfoundation @ 0x60000284c000] Supported modes:
+[avfoundation @ 0x60000284c000]   1920x1080@[1.000000 30.000000]fps
+[avfoundation @ 0x60000284c000]   1920x1080@[1.000000 30.000000]fps
+[avfoundation @ 0x60000284c000]   1280x720@[30000/1001 60.000000]fps
+[avfoundation @ 0x60000284c000]   640x480@30fps
+[avfoundation @ 0x60000284c000]   1920xBAD@[30 60]fps
+[avfoundation @ 0x60000284c000] Supported pixel formats:
+[avfoundation @ 0x60000284c000]   uyvy422
+[avfoundation @ 0x60000284c000]   yuyv422
+[avfoundation @ 0x60000284c000]   nv12, bgra
+[avfoundation @ 0x60000284c000] Overriding selected pixel format to use uyvy422 instead.
+

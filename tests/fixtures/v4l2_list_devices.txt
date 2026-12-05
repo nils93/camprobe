@@ -1,0 +1,8 @@
+HD Pro Webcam C920 (usb-0000:00:14.0-2):
+	/dev/video0
+	/dev/video1
+	/dev/media0
+
+Integrated Camera (platform:ipu6-csi2 0):
+	/dev/video2
+

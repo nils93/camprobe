@@ -1,0 +1,3 @@
+[avfoundation @ 0x6000031f0000] Not authorized to capture video. Camera access was denied.
+[in#0 @ 0x600002054000] Error opening input: Permission denied
+

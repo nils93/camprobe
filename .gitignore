@@ -51,6 +51,9 @@ coverage.xml
 .pytest_cache/
 cover/
 
+# camprobe measurement reports
+results/
+
 # Translations
 *.mo
 *.pot
@@ -151,6 +154,7 @@ activemq-data/
 .env
 .envrc
 .venv
+.venv-*-backup/
 env/
 venv/
 ENV/
@@ -209,6 +213,9 @@ tempCodeRunnerFile.py
 # PyPI configuration file
 .pypirc
 
+# Repository-local developer tools and patched third-party binaries.
+.tools/
+
 # Marimo
 marimo/_static/
 marimo/_lsp/
@@ -216,3 +223,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local bike fitting recordings
+/output/

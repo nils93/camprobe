@@ -1,0 +1,63 @@
+{
+  "SPCameraDataType": [
+    {
+      "_name": "FaceTime HD Camera",
+      "spcamera_model-id": "Apple Camera VendorID_0x106B ProductID_0x1570",
+      "spcamera_unique-id": "0x8020000005ac1570",
+      "spcamera_connection-type": "Built-in"
+    },
+    {
+      "_name": "External camera group",
+      "items": [
+        {
+          "_name": "Caméra Über ✨",
+          "spcamera_model-id": "UVC Camera VendorID_0x046D ProductID_0x0825",
+          "spcamera_unique-id": "0x2100000046d0825",
+          "manufacturer": "Logitech",
+          "location_id": "0x02100000 / 2"
+        }
+      ]
+    }
+  ],
+  "SPUSBDataType": [
+    {
+      "_name": "USB 3.1 Bus",
+      "host_controller": "AppleUSBXHCISPT",
+      "items": [
+        {
+          "_name": "USB Hub",
+          "product_id": "0x2817",
+          "vendor_id": "0x2109  (VIA Labs, Inc.)",
+          "location_id": "0x02000000 / 1",
+          "device_speed": "Up to 5 Gb/s",
+          "items": [
+            {
+              "_name": "Caméra Über ✨",
+              "product_id": "0x0825",
+              "vendor_id": "0x046d  (Logitech Inc.)",
+              "manufacturer": "Logitech",
+              "serial_num": "CAM-α-001",
+              "location_id": "0x02100000 / 2",
+              "device_speed": "Up to 480 Mb/s",
+              "extra_scalar": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "_name": "USB4 Bus",
+      "host_controller": "AppleT8103USBXHCI",
+      "_items": [
+        {
+          "_name": "USB Camera",
+          "product_id": "0x1234",
+          "vendor_id": "0xabcd",
+          "location_id": "0x00100000 / 1",
+          "speed": "Up to 5 Gb/s"
+        }
+      ]
+    }
+  ]
+}
+

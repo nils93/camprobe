@@ -1,0 +1,17 @@
+User Controls
+
+                     brightness 0x00980900 (int)    : min=-64 max=64 step=1 default=0 value=-12
+                       contrast 0x00980901 (int)    : min=0 max=64 step=1 default=32 value=32 flags=inactive, volatile
+           power_line_frequency 0x00980918 (menu)   : min=0 max=2 default=2 value=2 (60 Hz)
+				0: Disabled
+				1: 50 Hz
+				2: 60 Hz
+          white_balance_automatic 0x0098090c (bool) : default=1 value=1
+
+Camera Controls
+
+                  exposure_auto 0x009a0901 (menu)   : min=0 max=3 default=3 value=1 (Manual Mode)
+				1: Manual Mode
+				3: Aperture Priority Mode
+             exposure_absolute 0x009a0902 (int)    : min=3 max=2047 step=1 default=250 value=166 flags=inactive
+

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nils93/camprobe/blob/master/src/camprobe/schemas/report-v1.schema.json",
+  "title": "camprobe report schema v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "report_id",
+    "tool",
+    "system",
+    "devices",
+    "capability_probes",
+    "benchmarks",
+    "warnings",
+    "errors"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "report_id": { "type": "string", "format": "uuid" },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version", "command", "created_at"],
+      "properties": {
+        "name": { "const": "camprobe" },
+        "version": { "type": "string" },
+        "command": { "type": "string", "minLength": 1 },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": true
+    },
+    "system": { "type": "object" },
+    "devices": { "type": "array", "items": { "type": "object" } },
+    "capability_probes": { "type": "array", "items": { "type": "object" } },
+    "benchmarks": { "type": "array", "items": { "$ref": "#/$defs/benchmark" } },
+    "multi_camera": { "type": ["object", "null"] },
+    "qualification": { "type": ["object", "null"] },
+    "recommendations": { "type": "object" },
+    "artifacts": { "type": "array", "items": { "type": "object" } },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "errors": { "type": "array" }
+  },
+  "$defs": {
+    "rational": {
+      "type": "object",
+      "required": ["numerator", "denominator"],
+      "properties": {
+        "numerator": { "type": "integer" },
+        "denominator": { "type": "integer", "not": { "const": 0 } }
+      },
+      "additionalProperties": false
+    },
+    "mode": {
+      "type": "object",
+      "required": ["width", "height", "fps", "pixel_format"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "fps": { "$ref": "#/$defs/rational" },
+        "pixel_format": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    },
+    "benchmark": {
+      "type": "object",
+      "required": ["request", "status", "packets", "timestamp_source", "metadata"],
+      "properties": {
+        "request": {
+          "allOf": [
+            { "$ref": "#/$defs/mode" },
+            {
+              "type": "object",
+              "required": ["device", "duration_seconds"],
+              "properties": {
+                "device": { "type": "string", "minLength": 1 },
+                "duration_seconds": { "type": "number", "exclusiveMinimum": 0 },
+                "capture_selector": {
+                  "type": ["string", "null"],
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        },
+        "status": { "enum": ["SUPPORTED", "UNSUPPORTED", "UNKNOWN", "FAILED"] },
+        "packets": { "type": "array" },
+        "negotiated_mode": { "anyOf": [{ "$ref": "#/$defs/mode" }, { "type": "null" }] },
+        "timing": { "type": ["object", "null"] },
+        "throughput": { "type": ["object", "null"] },
+        "timestamp_source": { "type": "string" },
+        "metadata": { "type": "object" }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

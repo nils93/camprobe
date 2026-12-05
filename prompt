@@ -1,0 +1,1265 @@
+This is a new repository. You have freedom to choose the architecture and dependencies, but keep the project lightweight and production-quality. It shoudl work under ubuntu 26.04 and mac os with a macbook air m3, preferable with venv.
+
+You are acting as a senior software engineer with strong expertise in:
+
+- Python
+- computer vision
+- camera systems
+- USB/UVC webcams
+- video capture pipelines
+- FFmpeg / ffprobe
+- OpenCV
+- Linux V4L2
+- macOS camera capture
+- video codecs and pixel formats
+- performance benchmarking
+- multi-camera systems
+- software architecture
+- automated testing
+
+I want you to design and implement a new open-source GitHub project called:
+
+camprobe
+
+GitHub description:
+
+"Benchmark and qualify cameras for computer vision and multi-camera capture."
+
+============================================================
+1. PROJECT GOAL
+============================================================
+
+The purpose of camprobe is to analyze, benchmark, qualify, and configure cameras/webcams for computer-vision applications.
+
+The initial motivation is a future multi-camera computer-vision system in which two cameras record a subject simultaneously from different viewpoints, e.g.:
+
+- side view
+- front view
+
+The actual computer-vision analysis will initially be performed offline.
+
+camprobe itself should NOT yet implement the complete final CV pipeline.
+
+Instead, camprobe should provide a reliable way to answer questions such as:
+
+- Which cameras are connected?
+- Which video modes does a camera actually support?
+- Which resolutions are available?
+- Which frame rates are available?
+- Which pixel formats/codecs are available?
+- Which combinations of resolution + FPS + format actually work?
+- Does the camera actually deliver the requested FPS?
+- Are frames dropped?
+- Is frame pacing stable?
+- What is the data rate?
+- What is the USB bandwidth requirement?
+- How much storage would this mode require?
+- How stable is the camera over longer periods?
+- Which camera mode is best suited for later computer-vision analysis?
+- Which mode offers the best trade-off between image quality, temporal resolution, bandwidth, storage, and stability?
+- Can two cameras run simultaneously without bandwidth/stability problems?
+
+The tool should empirically test hardware rather than blindly trusting advertised camera specifications.
+
+============================================================
+2. IMPORTANT: ANALYZE BEFORE IMPLEMENTING
+============================================================
+
+Before writing code, critically analyze the project requirements.
+
+Do NOT blindly implement only the items listed in this prompt.
+
+Think like a senior engineer designing a reusable camera qualification framework.
+
+Identify:
+
+- missing requirements
+- useful additional metrics
+- architectural risks
+- platform-specific limitations
+- potential sources of inaccurate measurements
+- problems with webcam drivers
+- USB bandwidth issues
+- timing issues
+- codec issues
+- multi-camera issues
+- reproducibility concerns
+
+Add sensible functionality that improves the project without unnecessarily overengineering it.
+
+For every significant addition that was not explicitly requested, briefly document:
+
+1. what you added
+2. why it is useful
+3. why you chose this implementation
+
+Prefer simple, robust and measurable solutions.
+
+============================================================
+3. TARGET PLATFORMS
+============================================================
+
+Primary targets:
+
+1. Linux
+2. macOS
+
+Linux should receive the most advanced device introspection where V4L2 allows it.
+
+Use platform-specific functionality behind clean abstractions.
+
+Do not assume that every feature available on Linux is available on macOS.
+
+The program must clearly distinguish between:
+
+SUPPORTED
+UNSUPPORTED
+UNKNOWN
+FAILED
+
+Do not fabricate values when something cannot be measured.
+
+============================================================
+4. TECHNOLOGY
+============================================================
+
+Primary implementation language:
+
+Python 3.11+
+
+Use external mature tools where they are more reliable than reimplementing functionality.
+
+Expected technologies:
+
+- Python
+- FFmpeg
+- ffprobe
+- OpenCV where appropriate
+- v4l2-ctl on Linux where useful
+
+Do NOT build the complete capture backend purely around cv2.VideoCapture if FFmpeg/V4L2 can provide more reliable information.
+
+Python should orchestrate the system.
+
+Heavy video processing should preferably use established native tools/libraries rather than Python loops over every frame unless necessary.
+
+Use subprocess execution safely.
+
+Check dependencies explicitly and produce helpful error messages.
+
+============================================================
+5. SOFTWARE ARCHITECTURE
+============================================================
+
+Design the repository as a maintainable application, not a single monolithic script.
+
+A possible structure might be:
+
+camprobe/
+    __init__.py
+
+    cli.py
+
+    devices/
+        base.py
+        linux.py
+        macos.py
+
+    probing/
+        capabilities.py
+        controls.py
+
+    benchmarking/
+        capture.py
+        timing.py
+        bandwidth.py
+        image_quality.py
+        stress.py
+
+    recording/
+        ffmpeg.py
+
+    reporting/
+        report.py
+        json_report.py
+
+    config/
+        models.py
+
+tests/
+
+docs/
+
+README.md
+pyproject.toml
+
+You may change this structure if you can justify a better architecture.
+
+Keep platform-specific code separated from generic benchmarking logic.
+
+============================================================
+6. CLI
+============================================================
+
+The application should provide a clean command-line interface.
+
+Possible commands:
+
+camprobe list
+
+camprobe info
+
+camprobe probe
+
+camprobe benchmark
+
+camprobe stress
+
+camprobe compare
+
+camprobe report
+
+Do not treat these names as mandatory.
+
+Design the CLI based on what makes sense.
+
+Example workflow:
+
+camprobe list
+
+Output:
+
+[0] UGREEN FineCam
+    device: /dev/video2
+
+[1] Logitech Webcam
+    device: /dev/video4
+
+Then:
+
+camprobe probe /dev/video2
+
+Then:
+
+camprobe benchmark /dev/video2
+
+Interactive device selection should optionally be supported.
+
+Non-interactive CLI usage must also be possible for scripting.
+
+============================================================
+7. DEVICE DISCOVERY
+============================================================
+
+Enumerate all available camera/video capture devices.
+
+Collect as much reliable metadata as possible:
+
+- device path / identifier
+- human-readable name
+- manufacturer
+- product
+- vendor ID
+- product ID
+- serial number if available
+- driver/backend
+- bus information
+- USB version/link speed if available
+- platform
+
+Be careful that a single physical webcam may expose multiple /dev/video* devices on Linux.
+
+Try to group interfaces belonging to the same physical device where practical.
+
+============================================================
+8. CAPABILITY ENUMERATION
+============================================================
+
+Enumerate supported capture modes.
+
+The important unit is NOT:
+
+resolution
+FPS
+format
+
+individually.
+
+It is the valid combination:
+
+PIXEL FORMAT
++
+RESOLUTION
++
+FRAME RATE
+
+Example:
+
+MJPG
+1920x1080
+30 fps
+
+MJPG
+1920x1080
+60 fps
+
+YUYV
+1920x1080
+5 fps
+
+YUYV
+1280x720
+30 fps
+
+Do not imply that 1080p + 60 fps + YUYV is available simply because those values are individually reported somewhere.
+
+Store explicit supported mode combinations.
+
+Where frame rate is reported as an interval/range rather than discrete values, preserve that information correctly.
+
+============================================================
+9. CAMERA CONTROLS
+============================================================
+
+Where supported, detect controls such as:
+
+- autofocus
+- manual focus
+- auto exposure
+- exposure time
+- gain
+- brightness
+- contrast
+- saturation
+- sharpness
+- gamma
+- white balance
+- auto white balance
+- zoom
+- power line frequency
+- backlight compensation
+
+Report:
+
+- current value
+- min
+- max
+- step
+- default
+- auto/manual support
+
+Do not change user settings during basic information gathering.
+
+If benchmarking needs to modify controls, do so only through an explicit option and restore original settings afterwards wherever possible.
+
+============================================================
+10. REAL CAPTURE BENCHMARK
+============================================================
+
+This is one of the core features.
+
+For relevant supported camera modes, actually open the camera and capture video.
+
+Do not simply trust capability metadata.
+
+Each benchmark should run for a configurable duration.
+
+Example:
+
+10 seconds quick test
+30 seconds normal test
+5-30 minutes stress test
+
+Measure at least:
+
+REQUESTED:
+- width
+- height
+- FPS
+- format
+
+ACTUAL:
+- width
+- height
+- measured FPS
+- frames received
+- benchmark duration
+- expected frames
+- dropped/missing frame estimate
+- duplicated frame estimate where feasible
+- timestamps
+
+============================================================
+11. FRAME TIMING
+============================================================
+
+Measure frame timing quality.
+
+Calculate:
+
+- average FPS
+- median FPS
+- frame interval mean
+- frame interval median
+- frame interval standard deviation
+- frame interval min
+- frame interval max
+- jitter
+- percentile statistics, e.g. p95 and p99 frame interval
+- detected stalls
+- possibly late-frame count
+
+Example:
+
+Requested FPS:    30
+Measured FPS:     29.97
+
+Mean interval:    33.37 ms
+Std deviation:    0.82 ms
+P95 interval:     34.10 ms
+P99 interval:     36.20 ms
+
+Frames expected:  900
+Frames captured:  899
+
+Estimated drops:  1
+
+Define clearly how each metric is calculated.
+
+Do not claim exact camera-side dropped frame counts if they cannot be reliably known.
+
+Use terms such as "estimated missing frames" where appropriate.
+
+============================================================
+12. DATA RATE / BANDWIDTH
+============================================================
+
+This is a major feature.
+
+Measure and/or calculate:
+
+- incoming video bitrate
+- average bitrate
+- peak bitrate where possible
+- throughput MB/s
+- throughput Mbit/s
+- bytes per frame
+- estimated USB payload rate
+- disk write rate if recording
+- output file bitrate
+- output file size
+
+For variable-rate formats such as MJPEG:
+
+Do not only report theoretical rates.
+
+Measure actual rates across realistic captured data.
+
+Capture enough frames to distinguish average from short-term peaks.
+
+Provide:
+
+Average data rate
+Peak data rate
+P95 data rate
+
+when practical.
+
+Clearly distinguish:
+
+THEORETICAL UNCOMPRESSED DATA RATE
+
+from
+
+ACTUAL OBSERVED STREAM DATA RATE
+
+Example:
+
+Mode:
+1920x1080 @ 30 FPS
+YUYV 4:2:2
+
+Theoretical raw payload:
+1920 × 1080 × 2 × 30
+≈ 124.4 MB/s
+≈ 995 Mbit/s
+
+Do these calculations correctly.
+
+For compressed MJPEG/H264/etc. measure actual stream bitrate where possible.
+
+============================================================
+13. USB ANALYSIS
+============================================================
+
+Where platform APIs/tools expose sufficient information, inspect:
+
+- USB version
+- negotiated link speed
+- USB topology
+- bus/controller
+- device path
+- hub involvement
+
+This is particularly important for future multi-camera use.
+
+Two cameras connected to two physical USB ports might still share one USB controller/root hub.
+
+Where reliably detectable, report this.
+
+Example:
+
+Camera A:
+USB controller 1
+
+Camera B:
+USB controller 1
+
+WARNING:
+Both cameras appear to share the same USB controller.
+
+Again, never guess if topology cannot be determined.
+
+============================================================
+14. STORAGE ESTIMATION
+============================================================
+
+For every tested recording configuration estimate storage use:
+
+- MB/s
+- MB/min
+- GB/hour
+- GB for configurable session lengths
+
+Example:
+
+18.4 MB/s
+
+1.10 GB/min
+
+66.2 GB/hour
+
+Also support calculations for:
+
+5 minutes
+10 minutes
+30 minutes
+60 minutes
+
+Be careful about MB vs MiB and GB vs GiB.
+
+Choose a convention and document it.
+
+============================================================
+15. RECORDING FORMATS / ENCODER TEST
+============================================================
+
+Separate:
+
+CAMERA INPUT FORMAT
+
+from:
+
+RECORDING OUTPUT FORMAT.
+
+Example:
+
+Camera output:
+MJPEG 1920x1080 30 FPS
+
+Potential recording strategies:
+
+1. stream copy/remux
+2. H.264
+3. H.265/HEVC
+4. FFV1 lossless
+5. possibly raw/uncompressed where appropriate
+
+Benchmark several strategies where available.
+
+For each strategy measure:
+
+- encoding time/load
+- real-time factor
+- average CPU usage if reliably measurable
+- disk throughput
+- resulting file size
+- resulting bitrate
+- additional quality loss
+- dropped frames
+
+If input can be preserved without re-encoding, identify that.
+
+Example:
+
+MJPEG camera stream
+→ container remux
+→ no additional lossy encoding
+
+Do not call the result globally "lossless" because the camera may already have produced lossy MJPEG.
+
+Call it something precise such as:
+
+"No additional re-encoding loss"
+
+============================================================
+16. IMAGE QUALITY METRICS
+============================================================
+
+Provide basic objective diagnostics while acknowledging their limitations.
+
+Possible metrics:
+
+- brightness/luminance
+- clipping percentage at dark end
+- clipping percentage at bright end
+- sharpness estimate, e.g. variance of Laplacian
+- contrast
+- noise estimate
+- temporal brightness stability
+- temporal color stability
+
+Do not present simple metrics such as Laplacian variance as universal image-quality truth.
+
+Name them appropriately, e.g.:
+
+Sharpness indicator
+
+not:
+
+Image quality score
+
+unless the score is carefully designed and documented.
+
+============================================================
+17. MOTION QUALITY
+============================================================
+
+Because this tool targets CV applications involving human motion, add an optional motion test.
+
+Potential workflow:
+
+camprobe benchmark --motion-test
+
+The user is instructed to move an object/person in the image for several seconds.
+
+Analyze:
+
+- motion blur indicators
+- exposure-related blur
+- possibly temporal edge sharpness
+- frame consistency
+
+Think carefully about what can be measured robustly.
+
+Do not invent an unreliable "motion blur score" without explaining methodology.
+
+============================================================
+18. DUPLICATE FRAMES
+============================================================
+
+Some inexpensive webcams advertise 30/60 FPS while internally repeating frames under poor lighting or bandwidth constraints.
+
+Where feasible, detect probable duplicate frames.
+
+Do not require pixel-perfect equality because compression/noise may differ.
+
+Possible approaches:
+
+- perceptual hashes
+- downsampled grayscale frame differences
+- SSIM-like comparison
+- normalized mean absolute difference
+
+Design this carefully to avoid counting static scenes as duplicate frames.
+
+A static camera scene naturally contains near-identical frames.
+
+Therefore duplicate-frame detection should be treated as a heuristic, especially without motion.
+
+Document limitations.
+
+============================================================
+19. AUTO-EXPOSURE / LOW LIGHT TEST
+============================================================
+
+Investigate whether the camera maintains its requested frame rate under reduced light.
+
+Some webcams lengthen exposure times, which may reduce effective temporal quality.
+
+Provide an optional test or at least inspect relevant controls.
+
+Metrics might include:
+
+- frame rate stability
+- exposure values where available
+- motion sharpness
+- frame interval changes
+
+============================================================
+20. CPU / MEMORY / SYSTEM LOAD
+============================================================
+
+For benchmark runs measure when practical:
+
+- process CPU usage
+- system CPU usage
+- RAM usage
+- potentially FFmpeg CPU usage
+- disk write throughput
+
+Do not let monitoring itself materially disturb timing measurements.
+
+============================================================
+21. RECORDING TEST FILES
+============================================================
+
+Allow optional recording of benchmark samples.
+
+Directory example:
+
+results/
+    2026-07-26_ugreen-finecam/
+        report.json
+        report.txt
+        modes.csv
+        benchmark_1080p30_mjpg.mkv
+        benchmark_1080p60_mjpg.mkv
+
+Do not save huge benchmark videos by default.
+
+Short diagnostic clips should be optional.
+
+============================================================
+22. REPORTING
+============================================================
+
+Every benchmark should produce a machine-readable report.
+
+Use JSON as the canonical format.
+
+Potential top-level structure:
+
+{
+    "schema_version": "...",
+    "system": {},
+    "camera": {},
+    "capabilities": [],
+    "controls": {},
+    "benchmarks": [],
+    "recommendations": {}
+}
+
+Also provide a human-readable terminal summary.
+
+Optional:
+
+CSV export for mode comparisons.
+
+Design the report schema carefully and version it.
+
+============================================================
+23. MODE COMPARISON
+============================================================
+
+Provide a comparison table such as:
+
+Resolution   FPS   Format   Actual FPS   Drops   Jitter   MB/s   GB/h
+1920x1080    30    MJPG     29.99        0       0.8ms    18.3   65.9
+1920x1080    60    MJPG     59.92        3       2.1ms    34.8   125
+1920x1080    5     YUYV      5.00        0       0.3ms   124.4   448
+
+Formatting should adapt to terminal width reasonably.
+
+============================================================
+24. RECOMMENDATION ENGINE
+============================================================
+
+After benchmarking, provide recommendations.
+
+Do NOT reduce everything to one opaque score.
+
+At least produce separate recommendations such as:
+
+Best image detail
+Best temporal resolution
+Best bandwidth efficiency
+Best stability
+Best storage efficiency
+Recommended CV mode
+
+For general CV mode selection consider:
+
+- sufficient resolution
+- real measured FPS
+- frame stability
+- compression
+- USB bandwidth
+- storage
+- motion quality
+- dropped frames
+
+Allow configurable priorities.
+
+Example:
+
+camprobe recommend --profile motion-cv
+
+Future profiles might include:
+
+motion-cv
+static-cv
+low-bandwidth
+archival
+multi-camera
+
+Implement only what is useful now, but design extensibly.
+
+============================================================
+25. MULTI-CAMERA QUALIFICATION
+============================================================
+
+This is very important.
+
+After individual camera qualification, support simultaneous testing of two or more cameras.
+
+Example:
+
+camprobe stress --devices /dev/video2 /dev/video4
+
+Run them concurrently.
+
+Measure per camera:
+
+- FPS
+- frame intervals
+- missing frames
+- bitrate
+- bandwidth
+- stability
+
+And globally:
+
+- total throughput
+- CPU load
+- disk throughput
+- whether performance differs from single-camera tests
+
+Compare:
+
+Camera A alone
+vs.
+Camera A while Camera B is active
+
+This may reveal shared USB-controller bottlenecks.
+
+============================================================
+26. MULTI-CAMERA TIMING
+============================================================
+
+Do NOT claim true synchronization between independent webcams unless hardware synchronization exists.
+
+However, record timestamps from all streams using a common monotonic host clock where possible.
+
+Analyze:
+
+- stream start offset
+- timestamp differences
+- drift over time
+- relative frame arrival timing
+
+Example:
+
+Camera A first frame:
+T = 0 ms
+
+Camera B first frame:
+T = +24.3 ms
+
+Estimated relative drift after 10 min:
++7.8 ms
+
+Be very clear about what timestamps represent:
+
+camera capture time
+driver timestamp
+or
+host receive time
+
+Do not mix them.
+
+If only host-side timestamps are available, say so.
+
+============================================================
+27. STRESS TEST
+============================================================
+
+Provide a longer-running stability benchmark.
+
+Example:
+
+camprobe stress /dev/video2 --duration 30m
+
+Measure:
+
+- FPS over time
+- dropped-frame indicators
+- stalls
+- throughput
+- bitrate
+- CPU
+- memory
+- disk write performance if applicable
+- unexpected device disconnects
+
+Generate periodic statistics rather than storing every raw metric indefinitely.
+
+============================================================
+28. ERROR HANDLING
+============================================================
+
+Handle cases such as:
+
+- device disconnected
+- device busy
+- permission denied
+- unsupported mode
+- FFmpeg missing
+- ffprobe missing
+- v4l2-ctl missing
+- mode negotiation failure
+- camera returns a different mode than requested
+- capture freezes
+- corrupt frames
+- write failure
+- insufficient disk space
+
+Errors must be clear and actionable.
+
+============================================================
+29. SECURITY / ROBUSTNESS
+============================================================
+
+Do not construct unsafe shell command strings.
+
+Use subprocess with argument lists.
+
+Validate paths.
+
+Do not overwrite existing reports or videos silently.
+
+Cleanly terminate FFmpeg subprocesses.
+
+Handle Ctrl+C correctly.
+
+Release cameras after failures.
+
+============================================================
+30. CONFIGURATION
+============================================================
+
+Allow a successfully qualified camera setup to be saved as configuration.
+
+Example:
+
+camera-config.yaml
+
+camera:
+  id: ...
+  device: /dev/video2
+
+capture:
+  width: 1920
+  height: 1080
+  fps: 30
+  pixel_format: MJPG
+
+controls:
+  autofocus: false
+  auto_exposure: false
+  exposure: ...
+
+This configuration is intended to later be consumed by another application that performs actual synchronized/multi-camera recording.
+
+Do not overcouple camprobe to that future application.
+
+============================================================
+31. TESTING
+============================================================
+
+Build proper automated tests.
+
+Unit tests should NOT require a webcam wherever possible.
+
+Abstract command execution so ffmpeg/v4l2 output can be mocked.
+
+Test parsers against recorded fixture outputs.
+
+Test:
+
+- mode parsing
+- FPS calculations
+- timing statistics
+- bitrate calculations
+- storage estimates
+- report serialization
+- platform fallback behavior
+- invalid values
+- error handling
+
+Hardware integration tests should be clearly separated and optional.
+
+Use pytest unless there is a strong reason not to.
+
+============================================================
+32. CODE QUALITY
+============================================================
+
+Use:
+
+- type hints
+- dataclasses or Pydantic where appropriate
+- pathlib
+- logging
+- docstrings for public APIs
+- clear exceptions
+- modular architecture
+
+Use a formatter/linter setup such as:
+
+ruff
+
+Potentially mypy if worthwhile.
+
+Do not overengineer patterns for their own sake.
+
+============================================================
+33. DEPENDENCY MANAGEMENT
+============================================================
+
+Use pyproject.toml.
+
+Keep Python dependencies reasonably small.
+
+External system dependencies such as FFmpeg should be documented separately.
+
+The application should detect them and explain installation requirements.
+
+============================================================
+34. README
+============================================================
+
+Create a high-quality README.md.
+
+It should explain:
+
+# camprobe
+
+"Benchmark and qualify cameras for computer vision and multi-camera capture."
+
+Include:
+
+- motivation
+- features
+- supported platforms
+- installation
+- FFmpeg dependency
+- Linux V4L2 dependency
+- examples
+- sample output
+- architecture overview
+- measurement limitations
+- distinction between camera format and recording codec
+- distinction between advertised FPS and measured FPS
+- USB bandwidth considerations
+- multi-camera limitations
+- synchronization caveats
+- roadmap
+
+The README should be professional enough for a public GitHub repository.
+
+============================================================
+35. DOCUMENT MEASUREMENT DEFINITIONS
+============================================================
+
+This is important.
+
+Create documentation explaining precisely what metrics mean.
+
+Examples:
+
+actual_fps
+frame_interval_jitter
+estimated_missing_frames
+average_stream_bitrate
+peak_stream_bitrate
+raw_payload_estimate
+storage_rate
+start_offset
+timestamp_source
+
+Avoid vague metrics whose implementation cannot be audited.
+
+============================================================
+36. PERFORMANCE PHILOSOPHY
+============================================================
+
+Do not decode every frame into Python unless the metric actually requires pixel access.
+
+For bandwidth/timing/capture stability, use FFmpeg or lower-level mechanisms efficiently.
+
+Only decode sample frames for image-quality metrics where required.
+
+Avoid introducing the Python interpreter as the capture bottleneck.
+
+============================================================
+37. FIRST IMPLEMENTATION PRIORITIES
+============================================================
+
+Prioritize getting these parts truly reliable:
+
+1. camera discovery
+2. capability enumeration
+3. valid format/resolution/FPS combinations
+4. actual capture benchmark
+5. measured FPS
+6. frame timing/jitter
+7. data rate / bitrate
+8. storage estimate
+9. report generation
+10. dual-camera stress test
+
+Image-quality metrics and advanced recommendation logic may come afterwards if necessary.
+
+Do NOT produce a huge superficial codebase where the core measurements are unreliable.
+
+A smaller robust V1 is better.
+
+============================================================
+38. INVESTIGATE BEFORE CHOOSING IMPLEMENTATION
+============================================================
+
+Before implementing capture/timing measurements, investigate what FFmpeg, V4L2 and relevant APIs expose.
+
+Consider:
+
+- device timestamps
+- FFmpeg progress output
+- ffprobe
+- v4l2 metadata
+- wall-clock vs monotonic timing
+- compressed packet sizes
+- frame timestamps
+
+Choose metrics based on reliable observable information.
+
+Document where measurements are estimates.
+
+============================================================
+39. VALIDATION
+============================================================
+
+After implementation:
+
+Run all tests.
+
+Run static/lint checks.
+
+Inspect the repository for:
+
+- dead code
+- duplicate logic
+- platform assumptions
+- fragile parsing
+- shell command vulnerabilities
+- incorrect unit conversions
+- FPS math errors
+- MB/Mbit confusion
+- timestamp mistakes
+
+Explicitly verify calculations involving:
+
+bits
+bytes
+MB
+MiB
+Mbit/s
+FPS
+milliseconds
+seconds
+
+============================================================
+40. DELIVERABLE
+============================================================
+
+Do not just write a design proposal.
+
+Actually build the project.
+
+Work iteratively:
+
+PHASE 1
+Analyze requirements and existing repository.
+
+PHASE 2
+Propose architecture and implementation plan.
+
+PHASE 3
+Implement core functionality.
+
+PHASE 4
+Add tests.
+
+PHASE 5
+Run and fix tests/linting.
+
+PHASE 6
+Review the entire implementation critically.
+
+PHASE 7
+Improve anything you believe is meaningfully missing.
+
+At the end, provide me with:
+
+1. Summary of what you implemented
+2. Repository structure
+3. Main architectural decisions
+4. Commands/examples
+5. Tests executed and results
+6. Known limitations
+7. Platform-specific limitations
+8. Assumptions
+9. Features you added beyond my prompt
+10. Recommended next development steps
+
+============================================================
+41. IMPORTANT ENGINEERING RULES
+============================================================
+
+- Do not invent hardware capabilities.
+- Do not treat advertised specs as measured performance.
+- Do not silently fall back to another mode.
+- If requested and negotiated modes differ, report both.
+- Do not label compressed camera output as lossless.
+- Distinguish transport compression from recording compression.
+- Distinguish theoretical bandwidth from observed bandwidth.
+- Distinguish camera timestamps from host arrival timestamps.
+- Do not claim synchronization if it does not exist.
+- Do not hide unsupported platform functionality.
+- Prefer explicit "unknown" over guessed values.
+- Keep raw measurements in reports so future algorithms can reinterpret them.
+- Build the system so new camera backends and benchmarks can be added later.
+- Do not optimize prematurely.
+- Do not sacrifice measurement correctness for flashy features.
+
+Most importantly:
+
+Think independently.
+
+Treat this prompt as the minimum specification, not the maximum specification.
+
+Before and after implementation, ask yourself:
+
+"What additional information would an engineer need to decide whether a camera is suitable for a reliable multi-camera computer-vision recording system?"
+
+If something important is missing, add it when it can be implemented reliably and without unnecessary complexity.

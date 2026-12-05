@@ -1,0 +1,16 @@
+ioctl: VIDIOC_ENUM_FMT
+	Type: Video Capture
+
+	[0]: 'MJPG' (Motion-JPEG, compressed)
+		Size: Discrete 1920x1080
+			Interval: Discrete 0.033s (29.970 fps)
+			Interval: Discrete 0.040s (25.000 fps)
+		Size: Discrete 1280x720
+			Interval: Discrete 0.017s (60.000 fps)
+			Interval: Discrete 0.033s (30.000 fps)
+	[1]: 'YUYV' (YUYV 4:2:2)
+		Size: Stepwise 320x240 - 1920x1080 with step 2/2
+			Interval: Stepwise 0.033s - 1.000s with step 0.001s
+		Size: Continuous 160x120 - 1280x720
+			Interval: Continuous 0.040s - 2.000s
+
